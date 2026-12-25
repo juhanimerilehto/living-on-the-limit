@@ -1,0 +1,163 @@
+\documentclass[11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{microtype}
+\usepackage{caption}
+\usepackage[round]{natbib}
+\usepackage[colorlinks,allcolors=blue]{hyperref}
+\captionsetup{font=small,labelfont=bf}
+\input{tables/numbers.tex}
+% Marks a source known so far only from its abstract or bibliographic record. Delete the mark once the source has been read in full.
+\newcommand{\nf}{\textsuperscript{\dag}}
+
+\title{Living on the Limit: Weight Classes and the Distribution\\of Body Weight in Powerlifting}
+\author{Juhani Merilehto\\[2pt]
+\small Oulu University of Applied Sciences, Smart Automation and Robotics\\
+\small University of Turku, Faculty of Technology}
+\date{Technical report, exploratory stage. Draft of 25 December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Sports with weight classes give athletes a reason to weigh in just under a limit. How far this bends the distribution of body weight has mostly been studied with surveys of small groups. We measure it in \NTotal{} competition weigh-ins from the public OpenPowerlifting archive (2012--2019), using a random 30\% of lifters and keeping the rest locked for a preregistered confirmation. Two class systems with different limits coexist, so the same body weight is a limit for some lifters and an ordinary weight for others. For every 100 weigh-ins within 1\% below a limit there are \OwnRatio{} within 1\% above it; among lifters of the other system, at the same body weights, there are \OtherRatio. A standard bunching estimator puts the share of lifters missing from the 3\% above a limit at \MissTF--\MissIM\%, depending on sex and system. In simulations with a known answer, that estimator is unbiased when lifters only cut weight, but reads about 9 percentage points too low when others also gain weight up to a limit. TabICLv2, a recent tabular foundation model used as a drop-in replacement for the counterfactual curve, is biased in every scenario, including the one in which nobody moves. For filling a gap in a one-dimensional density, the seventh-degree polynomial is the better tool.
+\end{abstract}
+
+\section{Introduction}
+A powerlifter who weighs 93.0\,kg competes against others of up to 93\,kg. At 93.1\,kg the opponents may weigh 105\,kg. This step in the rules is what economists call a notch: a small change in a choice variable causes a discrete change in its consequences. Notches leave a signature in the data, with too many observations on the favourable side and too few on the other \citep{kleven2013,kleven2016}\nf.\footnote{A dagger (\nf) marks a source consulted so far only through its abstract or bibliographic record.}
+
+Existing evidence on weight management in powerlifting comes mainly from questionnaires. \citet{kwan2022}\nf{} surveyed 42 male and 22 female lifters who competed at an IPF championship in 2018, and \citet{campbell2025}\nf{} surveyed 69 British lifters, whose largest career weight cut averaged 5.9\% of body mass. A recent practical review advises limiting short-term reductions to roughly 3\% \citep{renner2026}\nf. Surveys describe who cuts weight and how. They do not show how strongly class limits shape the weigh-ins of the whole competing population. We are not aware of a study that applies bunching methods to competition weigh-ins, although our literature search was not systematic.
+
+This report makes three contributions.
+\begin{enumerate}
+\item It measures bunching at \NLimits{} class limits with a control that needs no model: lifters who compete under a different set of limits.
+\item It estimates the share of lifters missing just above each limit, for four groups defined by sex and class system.
+\item It tests a tabular foundation model, TabICLv2 \citep{qu2026}\nf, against two standard smoothers in simulations where the true answer is known, and reports that it loses.
+\end{enumerate}
+
+\paragraph{Status of the evidence.} All results come from an exploration sample. They were produced before registration and will inform the confirmatory plan. Nothing here has been tested on the locked 70\% of lifters.
+
+\section{Data}
+OpenPowerlifting collects published meet results and places them in the public domain \citep{openpowerlifting}. We use the export of 19 December 2026 and keep full meets (squat, bench press and deadlift) in raw equipment from 2012 to 2019 with a positive total, a recorded body weight and a recorded weight class.
+
+\paragraph{Class systems.} Results from the International Powerlifting Federation (IPF) and its affiliates form one group, and all other federations that use the traditional classes form the other. The IPF limits analysed are 66, 74, 83, 93, 105 and 120\,kg for men and 52, 57, 63, 72 and 84\,kg for women. The traditional limits are 67.5, 75, 82.5, 90, 100, 110 and 125\,kg for men and 52, 56, 60, 67.5, 75 and 82.5\,kg for women. We keep results labelled with one of these classes or with the next lighter or heavier class of the same system, and drop all others.
+
+\paragraph{Sampling.} A fixed hash of the lifter's name assigns 30\% of lifters to exploration. A second hash picks one meet per lifter within each class system. A person who competed in both systems can therefore appear twice, once in each. This leaves 22\,497 IPF men, 9\,891 IPF women, 13\,017 traditional men and 5\,541 traditional women.
+
+\section{Methods}
+\subsection{A control that needs no model}
+Let $N^{+}_{L}$ and $N^{-}_{L}$ be the numbers of weigh-ins within 1\% above and below limit $L$, where a weigh-in exactly at the limit counts as below. The jump at $L$ is $100\,N^{+}_{L}/N^{-}_{L}$. We compute it for lifters who compete under $L$ and for lifters of the same sex in the other system, for whom $L$ is just another body weight. A smooth population gives a value near 100. We leave out limits that lie within 2\% of a limit of the other system. Intervals use a normal approximation on the log ratio.
+
+\subsection{Share missing above a limit}
+We bin log body weight in steps of about 0.5\%, with every limit exactly on a bin edge. Let $n_j$ be the count in bin $j$. Bins from 2\% below to 4\% above each limit are excluded, and a smooth curve $\hat c_j$ is fitted to the remaining bins of the group. With $A_L$ the bins up to 3\% above the limit and $B_L$ those up to 2\% below it, the two estimates are
+\begin{equation}
+M_L = 1-\frac{\sum_{j\in A_L} n_j}{\sum_{j\in A_L}\hat c_j},
+\qquad
+S_L = \frac{\sum_{j\in B_L}\left(n_j-\hat c_j\right)}{\sum_{j\in A_L}\hat c_j}.
+\label{eq:ms}
+\end{equation}
+$M_L$ is the share of lifters expected just above the limit who are not there. $S_L$ expresses the surplus just below the limit on the same scale. If the only behaviour is moving down from just above, both describe the same people. Pooled values sum numerators and denominators over limits.
+
+\subsection{Three ways to draw the counterfactual}
+\begin{description}
+\item[Polynomial.] A seventh-degree polynomial in the counts, fitted by least squares, in the tradition of \citet{chetty2011}\nf.
+\item[Spline.] A cubic spline with 12 knots for the square root of the counts, with a ridge penalty chosen by cross-validation.
+\item[TabICLv2.] The pretrained regressor with default settings, given (scaled) log body weight as its only feature and the square root of the counts as its target. It is not trained on our data; the bins outside the excluded zones serve as its context.
+\end{description}
+Intervals redraw every bin count from a Poisson distribution, refit the curve 50 times (25 in simulations) and use $\pm1.96$ standard deviations of the estimates.
+
+\subsection{Simulation with a known answer}
+Each of \SimReps{} repetitions draws 20\,000 lifters from a three-part log-normal mixture whose centres vary slightly between repetitions, and applies the IPF men's limits. There are three scenarios. In \emph{nobody moves}, weights stay as drawn. In \emph{cutters only}, a lifter just above a limit moves below it with probability 0.6, falling linearly to zero at 4\% above. In \emph{cutters and fillers}, 25\% of lifters who are 2--5\% below a limit also move up towards it. The movers land an exponentially distributed distance below the limit, with mean 0.5\%. These numbers are design choices, not estimates.
+
+\section{Results}
+\subsection{The jump follows the rules}
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/living_on_the_limit.png}
+\caption{\textbf{Weigh-ins pile up under whichever limits apply.} (a) Share of men in 0.5\,kg steps of body weight. (b) Weigh-ins within 1\% above a limit per 100 within 1\% below it, for lifters who compete under that limit and for lifters of the other class system, with 95\% intervals. (c) Error of the estimated share missing above the limits in \SimReps{} simulated datasets per scenario. Marks are means and bars span the middle 95\% of repetitions.}
+\label{fig:main}
+\end{figure}
+
+Figure~\ref{fig:main}a shows a sawtooth in both systems. The counts rise towards each limit and drop directly after it, and the teeth sit at different body weights in the two systems. Across the \NLimits{} limits there are \OwnAbove{} weigh-ins within 1\% above and \OwnBelow{} within 1\% below, or \OwnRatio{} per 100. For lifters of the other system the same body weights hold \OtherAbove{} and \OtherBelow{} weigh-ins, or \OtherRatio{} per 100. The values for single limits run from \OwnMin{} to \OwnMax{} under the limit and from \OtherMin{} to \OtherMax{} in the control (Figure~\ref{fig:main}b, Table~\ref{tab:limits}), so the two ranges do not overlap. This argues against explanations tied to the body weight itself, such as rounding or the popularity of certain weights.
+
+\subsection{Around half are missing just above a limit}
+The polynomial estimator puts the missing share at \MissIM\% for IPF men (95\% interval \CiIM), \MissIF\% for IPF women (\CiIF), \MissTM\% for traditional men (\CiTM) and \MissTF\% for traditional women (\CiTF). The spline agrees to within about three points (Table~\ref{tab:pooled}). TabICLv2 gives lower values in all four groups. The share is smaller at the heaviest limits, where the estimates are also least precise (Table~\ref{tab:limits}).
+
+\begin{table}[t]
+\centering
+\caption{Pooled estimates for real lifters, in \% of the lifters expected within 3\% above the limits, with 95\% intervals.}
+\label{tab:pooled}
+\small
+\begin{tabular}{@{}lrllll@{}}
+\toprule
+Group & Weigh-ins & Estimate & Polynomial & Spline & TabICLv2\\
+\midrule
+\input{tables/pooled.tex}
+\end{tabular}
+\end{table}
+
+The two readings in Equation~\eqref{eq:ms} do not always agree. Among IPF men the surplus below the limits is much larger than the share missing above them. This is the pattern that the \emph{cutters and fillers} scenario produces, but the data cannot tell it apart from other causes, such as lifters who come down from more than 3\% above.
+
+\begin{table}[t]
+\centering
+\caption{Every limit. Missing share from the polynomial estimator (\%), and weigh-ins within 1\% above per 100 within 1\% below, with 95\% intervals. A dash marks limits that lie within 2\% of a limit of the other system.}
+\label{tab:limits}
+\small
+\begin{tabular}{@{}lrlll@{}}
+\toprule
+Group & Limit (kg) & Missing above & Under the limit & Other system\\
+\midrule
+\input{tables/limits.tex}
+\end{tabular}
+\end{table}
+
+\subsection{The foundation model fails the known-answer test}
+When lifters only cut weight, the polynomial and the spline recover the planted share of \TruthCut\% with average errors of \BiasCutPoly{} and \BiasCutSpl{} percentage points, and their intervals cover the truth in 96\% of repetitions (Table~\ref{tab:sim}). TabICLv2 is off by \BiasCutTab{} points. When nobody moves, it still reports an error of \BiasNoneTab{} points, which means that it sees more lifters above the limits than its own curve predicts.
+
+\begin{table}[t]
+\centering
+\caption{Simulation, all limits pooled, \SimReps{} repetitions per scenario. Truth, bias and root mean squared error (RMSE) are in percentage points; coverage is the share of 95\% intervals that contain the truth (\%).}
+\label{tab:sim}
+\small
+\begin{tabular}{@{}llrrrrrrrr@{}}
+\toprule
+& & \multicolumn{3}{c}{Missing above} & \multicolumn{3}{c}{Surplus below} & \multicolumn{2}{c}{Coverage}\\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}\cmidrule(l){9-10}
+Scenario & Method & Truth & Bias & RMSE & Truth & Bias & RMSE & Above & Below\\
+\midrule
+\input{tables/simulation.tex}
+\end{tabular}
+\end{table}
+
+When other lifters fill up towards the limit, no method works. They leave the zone from which the curve is learned, so the curve is too low. The standard methods then miss the missing share by \BiasFillPoly{} and \BiasFillSpl{} points and overstate the surplus by about 20. TabICLv2 is worse on both counts.
+
+\section{Discussion}
+Class limits leave a large and consistent mark on the weigh-ins of competitive powerlifters. The comparison between systems carries most of the weight in that statement, because it relies on no counterfactual curve: at the same body weight, the jump appears for those who are subject to the limit and is absent for those who are not.
+
+The size of the effect is less certain than its existence. If some lifters also gain weight to fill a class, the estimates of 45--53\% are too low. The surplus among IPF men is consistent with that reading. The estimates also describe weigh-ins and not intentions. A lifter can sit below a limit because of a cut in the final days, a diet over months, or a choice of class that happened to fit.
+
+The negative result on TabICLv2 is specific. We used a general-purpose model for a narrow task: interpolating a one-dimensional curve across gaps, from fewer than 200 bins, with one feature. That is far from the tabular prediction benchmarks on which it was developed and says nothing about its value there. It does show that good benchmark performance is no guarantee for a counterfactual, and that a known-answer simulation is a cheap way to find out.
+
+\subsection*{Limitations}
+\begin{itemize}
+\item The results are exploratory and unregistered.
+\item The archive holds competitors, not everyone who trains, and coverage differs between federations.
+\item The systems also differ in rules, tested status and geography. The control shows that the jump follows the limits, but differences in its size between systems should not be read as an effect of the rules.
+\item The zones (2\% below, 3--4\% above) were fixed in advance by judgement. Lifters who move from further away are missed.
+\item Neighbouring limits are 7--15\% apart, so the counterfactual rests on a limited stretch between them.
+\item A placebo test at points halfway between limits, planned as a check on the curves, proved uninformative. Excluding both the real limits and a placebo point leaves too few bins, and all three methods returned large spurious values. We replaced it with the comparison between systems after seeing this. The failed test is in the repository.
+\end{itemize}
+
+\section{Reproducibility and ethics}
+The repository contains the code, the result files behind every number and a script that writes this report's tables from them. The split between exploration and confirmation is a deterministic hash, so it can be verified. Computations ran on one NVIDIA RTX~4070 with PyTorch 2.16.0 and \texttt{tabicl} 2.2.1.
+
+The archive holds public competition results under lifters' names. Names were used only to split the sample and to select one meet per lifter. Results are reported for groups, and no person-level data are redistributed. The research is non-commercial. Analysis code and text were drafted with the assistance of an AI system (Claude, Anthropic); the author is responsible for the content.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+\end{document}
