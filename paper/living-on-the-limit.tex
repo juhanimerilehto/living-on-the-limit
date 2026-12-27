@@ -22,13 +22,13 @@
 \and Samuli Oja\\[2pt]
 \small Jamk University of Applied Sciences,\\
 \small School of Health and Social Studies, Likes}
-\date{Technical report, exploratory stage. Draft of 25 December 2026}
+\date{Technical report, exploratory stage. Draft of 26 December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-\noindent Sports with weight classes give athletes a reason to weigh in just under a limit. How far this bends the distribution of body weight has mostly been studied with surveys of small groups. We measure it in \NTotal{} competition weigh-ins from the public OpenPowerlifting archive (2012--2019), using a random 30\% of lifters and keeping the rest locked for a preregistered confirmation. Two class systems with different limits coexist, so the same body weight is a limit for some lifters and an ordinary weight for others. For every 100 weigh-ins within 1\% below a limit there are \OwnRatio{} within 1\% above it; among lifters of the other system, at the same body weights, there are \OtherRatio. A standard bunching estimator puts the share of lifters missing from the 3\% above a limit at \MissTF--\MissIM\%, depending on sex and system. In simulations with a known answer, that estimator is unbiased when lifters only cut weight, but reads about 9 percentage points too low when others also gain weight up to a limit. TabICLv2, a recent tabular foundation model used as a drop-in replacement for the counterfactual curve, is biased in every scenario, including the one in which nobody moves. For filling a gap in a one-dimensional density, the seventh-degree polynomial is the better tool.
+\noindent Sports with weight classes give athletes a reason to weigh in just under a limit. How far this bends the distribution of body weight has mostly been studied with surveys of small groups. We measure it in \NTotal{} competition weigh-ins from the public OpenPowerlifting archive (2012--2019), using a random 30\% of lifters and keeping the rest locked for a preregistered confirmation. Two class systems with different limits coexist, so the same body weight is a limit for some lifters and an ordinary weight for others. For every 100 weigh-ins within 1\% below a limit there are \OwnRatio{} within 1\% above it; among lifters of the other system, at the same body weights, there are \OtherRatio. A standard bunching estimator puts the share of lifters missing from the 3\% above a limit at \MissTF--\MissIM\%, depending on sex and system, although other reasonable zones around the limits give anything from \ZoneThreeLo{} to \ZoneFiveHi\%. In simulations with a known answer, that estimator is unbiased when lifters only cut weight, but reads about 9 percentage points too low when others also gain weight up to a limit. TabICLv2, a recent tabular foundation model used as a drop-in replacement for the counterfactual curve, is biased in every scenario, including the one in which nobody moves. For filling a gap in a one-dimensional density, the seventh-degree polynomial is the better tool.
 \end{abstract}
 
 \section{Introduction}
@@ -139,10 +139,16 @@ Scenario & Method & Truth & Bias & RMSE & Truth & Bias & RMSE & Above & Below\\
 
 When other lifters fill up towards the limit, no method works. They leave the zone from which the curve is learned, so the curve is too low. The standard methods then miss the missing share by \BiasFillPoly{} and \BiasFillSpl{} points and overstate the surplus by about 20. TabICLv2 is worse on both counts.
 
+\subsection{The planned confirmation}
+\label{sec:plan}
+The registered analysis will test in the locked 70\% of lifters that the jump at the limits is less than half of what the other system shows at the same weights (H1; ratio here \PlanRatio, \PlanRatioCi), and that at least a third of lifters are missing just above the limits in all four groups (H2). TabICLv2 is expected to read lower than the polynomial again (H3).
+
+While preparing this script we varied the zones around each limit, and the missing share proved to depend on them. With the zones used in this report it lies between \ZoneMainLo{} and \ZoneMainHi\% across the four groups. If the zone below the limit is widened from 2\% to 3\%, it falls to \ZoneThreeLo--\ZoneThreeHi\%, and if the zone above is widened from 4\% to 5\%, it rises to \ZoneFiveLo--\ZoneFiveHi\%. The intervals in Table~\ref{tab:pooled} do not contain this uncertainty. The planned study therefore reports the range over zones and calls H2 supported without reservation only if it holds with every zone. We ran the complete script on the exploration sample, and also along the path that will open the locked sample, with exploration data in its place. Both reproduce the estimates of this report. Without the link of a registration, the script refuses the locked data.
+
 \section{Discussion}
 Class limits leave a large and consistent mark on the weigh-ins of competitive powerlifters. The comparison between systems carries most of the weight in that statement, because it relies on no counterfactual curve: at the same body weight, the jump appears for those who are subject to the limit and is absent for those who are not.
 
-The size of the effect is less certain than its existence. If some lifters also gain weight to fill a class, the estimates of 45--53\% are too low. The surplus among IPF men is consistent with that reading. The estimates also describe weigh-ins and not intentions. A lifter can sit below a limit because of a cut in the final days, a diet over months, or a choice of class that happened to fit.
+The size of the effect is less certain than its existence. It moves by more than ten points with the choice of zones (Section~\ref{sec:plan}). If some lifters also gain weight to fill a class, the estimates of 45--53\% are too low. The surplus among IPF men is consistent with that reading. The estimates also describe weigh-ins and not intentions. A lifter can sit below a limit because of a cut in the final days, a diet over months, or a choice of class that happened to fit.
 
 The negative result on TabICLv2 is specific. We used a general-purpose model for a narrow task: interpolating a one-dimensional curve across gaps, from fewer than 200 bins, with one feature. That is far from the tabular prediction benchmarks on which it was developed and says nothing about its value there. It does show that good benchmark performance is no guarantee for a counterfactual, and that a known-answer simulation is a cheap way to find out.
 

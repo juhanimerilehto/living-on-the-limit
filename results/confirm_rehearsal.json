@@ -1,0 +1,9 @@
+{
+ "sample": "exploration",
+ "registration": null,
+ "verdicts": {
+  "H1": "supported: the jump belongs to the rules",
+  "H2": "supported with the registered zones only: report the range over zones",
+  "H3": "supported: the foundation model reads lower"
+ }
+}

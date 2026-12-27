@@ -65,3 +65,22 @@ v["TruthCut"] = num(t.loc[("cutters only", "missing above", "polynomial")].truth
 f = lambda q: f"{q:,}".replace(",", "\\,") if isinstance(q, int) else q
 (T / "numbers.tex").write_text("".join(f"\\newcommand{{\\{k}}}{{{f(q)}}}\n" for k, q in v.items()))
 print("\n".join(f"{k}: {q}" for k, q in v.items()))
+
+
+# the rehearsal of the registered analysis (src/confirm.py --rehearsal), run on the exploration sample
+q = pd.read_csv(R / "confirm_rehearsal.csv")
+
+
+def plan(name, quantity, d=1, f=1, share=0.3, **where):
+    """Estimate, interval, and the half-width expected in the locked sample, which is (1 - share) / share times as large."""
+    w = q[q.quantity == quantity]
+    for k, x in where.items(): w = w[w[k] == x]
+    w = w.iloc[0]; half = f * (w.hi - w.lo) / 2 * np.sqrt(share / (1 - share))
+    p[name], p[name + "Ci"], p[name + "Half"], p[name + "Power"] = num(f * w.estimate, d), f"{num(f * w.lo, d)} to {num(f * w.hi, d)}", num(half, d), num(half * 2.8 / 1.96, d)
+
+
+p = {}
+plan("PlanRatio", "H1 ratio, own limit to other system", 2)
+z = q[q.quantity.str.contains("missing above, polynomial") & ~q.quantity.str.contains("surplus zone|5% above")]; z3 = q[q.quantity.str.contains("surplus zone to 3")]; z5 = q[q.quantity.str.contains("zone to 5")]
+for k, w in (("Main", z), ("Three", z3), ("Five", z5)): p[f"Zone{k}Lo"], p[f"Zone{k}Hi"] = f"{100 * w.estimate.min():.0f}", f"{100 * w.estimate.max():.0f}"
+with open(T / "numbers.tex", "a") as h: h.write("".join(f"\\newcommand{{\\{k}}}{{{x}}}\n" for k, x in p.items()))

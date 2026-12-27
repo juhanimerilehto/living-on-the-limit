@@ -21,7 +21,7 @@ def is_exploration(name):
     return h / 0xFFFFFFFF < 0.30
 
 
-def build(parquet, exploration=True):
+def build(parquet, exploration=True, ids=False):
     """Raw full meets 2012 to 2019; one meet per lifter and system, picked by a fixed hash."""
     import duckdb
     d = duckdb.sql(f"""select Name, Sex, Date, BodyweightKg bw, WeightClassKg wc,
@@ -38,7 +38,8 @@ def build(parquet, exploration=True):
     d = d[ok].copy()
     d["pick"] = [hashlib.sha256(f"{n}|{t}".encode()).hexdigest() for n, t in zip(d.Name, d.Date)]
     d = d.sort_values("pick").drop_duplicates(["Name", "system"])
-    return d[["system", "Sex", "bw"]].sample(frac=1, random_state=0).reset_index(drop=True)
+    d["id"] = pd.factorize(d.Name)[0]
+    return d[["system", "Sex", "bw"] + ["id"] * ids].sample(frac=1, random_state=0).reset_index(drop=True)
 
 
 def edges(limits):
